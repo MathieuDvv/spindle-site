@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spindle</title>
+<meta name="description" content="Spindle, a music player for iPhone.">
+<meta name="theme-color" content="#0a0b14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="stage">
+<canvas id="scene" aria-label="A clear CD case with a disc inside. Drag to turn it, tap to open the lid." role="img"></canvas>
+<p class="hint" id="hint">Drag to turn · Tap to open</p>
+<noscript><p class="fallback">Spindle</p></noscript>
+
+<footer class="links">
+  <span class="name">Spindle</span>
+  <a href="privacy.html">Privacy Policy</a>
+  <a href="https://github.com/MathieuDvv/spindle-site/issues">Support</a>
+</footer>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="case.js"></script>
+</body>
+</html>
