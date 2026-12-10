@@ -26,30 +26,6 @@ scene.environmentIntensity = 1.15;
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
 
-// A soft glow far behind the case: seen through the plastic, it's what makes it read as clear.
-function glowTexture(stops) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(256, 256, 0, 256, 256, 256);
-  stops.forEach(([at, color]) => grad.addColorStop(at, color));
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 512, 512);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const backGlow = new THREE.Mesh(
-  new THREE.PlaneGeometry(160, 160),
-  new THREE.MeshBasicMaterial({
-    // Opaque on purpose: glass in three.js only refracts opaque objects. It fades into the page colour.
-    map: glowTexture([[0, '#4a5499'], [0.28, '#232552'], [0.55, '#0a0b14'], [1, '#0a0b14']]),
-    toneMapped: false,
-  }),
-);
-backGlow.position.z = -30;
-scene.add(backGlow);
-
 const key = new THREE.DirectionalLight(0xffffff, 2.2);
 key.position.set(-6, 10, 12);
 scene.add(key);
