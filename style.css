@@ -11,6 +11,7 @@
 * { box-sizing: border-box; }
 
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+html { transition: background-color 0.2s; }
 
 /* Home: the case fills the window, links sit on the floor. */
 .stage { height: 100vh; height: 100dvh; overflow: hidden; }
@@ -29,7 +30,7 @@ html, body { margin: 0; background: var(--bg); color: var(--text); }
 .hint {
   position: fixed;
   left: 0; right: 0;
-  bottom: calc(72px + env(safe-area-inset-bottom));
+  bottom: calc(150px + env(safe-area-inset-bottom));
   margin: 0;
   text-align: center;
   font-size: 13px;
@@ -39,6 +40,81 @@ html, body { margin: 0; background: var(--bg); color: var(--text); }
   pointer-events: none;
 }
 .hint.gone { opacity: 0; }
+
+/* The tour: a caption under the screen in front, and the arrows. Hidden until the first swipe. */
+.tour {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 0 24px;
+  pointer-events: none;
+}
+.caption {
+  position: relative;
+  width: min(520px, 100%);
+  height: 96px;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.touring .caption { opacity: 1; }
+.slide-text {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  animation: slide-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.slide-text[data-dir="prev"] { --from: -36px; }
+.slide-text.leaving { animation: slide-out 0.45s ease both; }
+.slide-text[data-dir="prev"].leaving { --to: 36px; }
+.slide-text h2 {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.slide-text h2, .slide-text p { text-wrap: balance; }
+.slide-text p { margin: 0; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.4; color: #c9cbdb; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(var(--from, 36px)); filter: blur(6px); } }
+@keyframes slide-out { to { opacity: 0; transform: translateX(var(--to, -36px)); filter: blur(6px); } }
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  pointer-events: auto;
+}
+.nav button {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 18px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.nav button:hover, .nav button:focus-visible { background: rgba(255, 255, 255, 0.14); }
+.counter {
+  min-width: 64px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.touring .counter { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-text, .slide-text.leaving { animation-duration: 0.01s; }
+}
 
 .links {
   position: fixed;

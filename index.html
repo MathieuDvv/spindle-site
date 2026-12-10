@@ -4,13 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spindle</title>
-<meta name="description" content="Spindle, a music player for iPhone.">
+<meta name="description" content="Spindle, a music player for iPhone. Swipe through the app.">
+<link rel="preload" href="shots/player.jpg" as="image">
 <meta name="theme-color" content="#0a0b14">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="stage">
-<canvas id="scene" aria-label="A clear CD case with a disc inside. Drag to turn it, tap to open the lid." role="img"></canvas>
-<p class="hint" id="hint">Drag to turn · Tap to open</p>
+<canvas id="scene" aria-label="A clear CD case with a disc inside. Tap to open the lid, swipe to see the app." role="img"></canvas>
+<p class="hint" id="hint">Swipe to see the app · Tap to open</p>
+<section class="tour" aria-live="polite">
+  <div class="caption" id="caption"></div>
+  <nav class="nav" id="nav" aria-label="Screenshots">
+    <button type="button" data-step="-1" aria-label="Previous">&#8592;</button>
+    <span class="counter" id="counter"></span>
+    <button type="button" data-step="1" aria-label="Next">&#8594;</button>
+  </nav>
+</section>
 <noscript><p class="fallback">Spindle</p></noscript>
 
 <footer class="links">
@@ -25,6 +34,6 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="case.js"></script>
+<script type="module" src="site.js"></script>
 </body>
 </html>
