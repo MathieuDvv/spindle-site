@@ -6,19 +6,20 @@
 <title>Spindle</title>
 <meta name="description" content="Spindle, a music player for iPhone. Swipe through the app.">
 <link rel="preload" href="shots/player.jpg" as="image">
-<meta name="theme-color" content="#0a0b14">
+<meta name="theme-color" content="#ff3355">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="stage">
-<canvas id="scene" aria-label="A clear CD case with a disc inside. Tap to open the lid, swipe to see the app." role="img"></canvas>
-<p class="hint" id="hint">Swipe to see the app · Tap to open</p>
+<canvas id="scene" aria-label="A clear CD case with a disc inside. Tap to open the lid." role="img"></canvas>
+<button class="chevron chevron--prev" type="button" data-prev aria-label="Previous">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+</button>
+<button class="chevron chevron--next" type="button" data-next aria-label="Next">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" /></svg>
+</button>
 <section class="tour" aria-live="polite">
   <div class="caption" id="caption"></div>
-  <nav class="nav" id="nav" aria-label="Screenshots">
-    <button type="button" data-step="-1" aria-label="Previous">&#8592;</button>
-    <span class="counter" id="counter"></span>
-    <button type="button" data-step="1" aria-label="Next">&#8594;</button>
-  </nav>
+  <span class="counter" id="counter"></span>
 </section>
 <noscript><p class="fallback">Spindle</p></noscript>
 
