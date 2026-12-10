@@ -3,10 +3,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-// A standard jewel case, in centimetres: 14.2 × 12.5 × 1.04, the disc 12 across.
-const W = 14.2, H = 12.5;
-const BASE_T = 0.14, TRAY_T = 0.5, LID_T = 0.16, CASE_T = 1.04;
-
 const canvas = document.getElementById('scene');
 const hint = document.getElementById('hint');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,211 +58,152 @@ rim.position.set(10, -4, -8);
 scene.add(rim);
 scene.add(new THREE.AmbientLight(0xffffff, 0.15));
 
-// MARK: Materials
+// Jewel case geometry and materials from Tempofolio's buildSpindle model.
+const canvasTexture = (width, height, draw) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext("2d"), width, height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+};
 
+const W = 14.2, H = 12.5, BASE_T = 0.14, TRAY_T = 0.5, LID_T = 0.16, CASE_T = 1.04;
 const clear = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, metalness: 0, roughness: 0.04,
-  transmission: 1, thickness: 0.3, ior: 1.49,
-  attenuationColor: new THREE.Color(0xdfe8ff), attenuationDistance: 6,
-  specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.03,
-  envMapIntensity: 1.2,
+  color: 0xf2f6ff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.22,
+  clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8, depthWrite: false, side: THREE.DoubleSide
 });
-const frosted = clear.clone();
-frosted.roughness = 0.32;
-frosted.color = new THREE.Color(0xe6ebff);
-frosted.thickness = 0.5;
-
+const frosted = new THREE.MeshPhysicalMaterial({
+  color: 0xe4ebff, roughness: 0.4, transparent: true, opacity: 0.42, clearcoat: 0.6, envMapIntensity: 1.4, depthWrite: false
+});
 const silver = new THREE.MeshPhysicalMaterial({
-  color: 0xf4f5fa, metalness: 1, roughness: 0.08,
-  iridescence: 1, iridescenceIOR: 2.2, iridescenceThicknessRange: [100, 1200],
-  clearcoat: 1, clearcoatRoughness: 0.05,
+  color: 0xffffff, metalness: 1, roughness: 0.06,
+  iridescence: 1, iridescenceIOR: 2.3, iridescenceThicknessRange: [250, 900],
+  clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2
 });
-const discEdge = new THREE.MeshStandardMaterial({ color: 0xb9bcc6, metalness: 0.9, roughness: 0.3 });
-
-// MARK: Case
 
 const jewel = new THREE.Group();
-
-// Back plate, then the tray that holds the disc.
 const base = new THREE.Mesh(new RoundedBoxGeometry(W, H, BASE_T, 2, 0.05), clear);
 base.position.z = BASE_T / 2;
 jewel.add(base);
-
-const trayW = W - 0.9, trayH = H - 0.2;
-const tray = new THREE.Mesh(new RoundedBoxGeometry(trayW, trayH, TRAY_T, 2, 0.08), frosted);
+const tray = new THREE.Mesh(new RoundedBoxGeometry(W - 0.9, H - 0.2, TRAY_T, 2, 0.08), frosted);
 tray.position.set(0.45, 0, BASE_T + TRAY_T / 2);
 jewel.add(tray);
-
-const discCentre = new THREE.Vector3(0.45, 0, BASE_T + TRAY_T + 0.02);
-
-// The rosette hub the disc snaps onto.
-const hub = new THREE.Group();
-hub.position.copy(discCentre);
-const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.34, 32), frosted);
-hubCore.rotation.x = Math.PI / 2;
-hubCore.position.z = 0.17;
-hub.add(hubCore);
-for (let i = 0; i < 12; i++) {
-  const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.3), frosted);
-  const a = (i / 12) * Math.PI * 2;
-  tooth.position.set(Math.cos(a) * 0.72, Math.sin(a) * 0.72, 0.15);
-  tooth.rotation.z = a + Math.PI / 2;
-  hub.add(tooth);
-}
-jewel.add(hub);
-
-// Hinge: a spine of ribs down the left edge.
-const spine = new THREE.Group();
-for (let i = 0; i < 2; i++) {
-  const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2.2, 24), clear);
-  knuckle.position.set(-W / 2 + 0.05, (i ? 1 : -1) * (H / 2 - 1.3), CASE_T - 0.2);
-  spine.add(knuckle);
-}
 for (let i = 0; i < 18; i++) {
   const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, CASE_T - 0.3), frosted);
   rib.position.set(-W / 2 + 0.3, -H / 2 + 2.9 + i * ((H - 5.8) / 17), (CASE_T - 0.3) / 2 + BASE_T);
-  spine.add(rib);
+  jewel.add(rib);
 }
-jewel.add(spine);
 
-// MARK: Lid, hinged on the left edge
+// The opaque disc faces carry the artwork so it renders before the clear case.
+const discRadius = 6;
+const discShape = new THREE.Shape().absarc(0, 0, discRadius, 0, Math.PI * 2);
+discShape.holes.push(new THREE.Path().absarc(0, 0, 0.75, 0, Math.PI * 2, true));
+const discGeometry = new THREE.ExtrudeGeometry(discShape, { depth: 0.12, bevelEnabled: false, curveSegments: 96 });
+const { position, uv } = discGeometry.attributes;
+const caps = discGeometry.groups[0];
+for (let i = caps.start; i < caps.start + caps.count; i++) {
+  // Reverse the rear UVs so the lettering reads correctly through the back.
+  const x = position.getZ(i) === 0 ? -position.getX(i) : position.getX(i);
+  uv.setXY(i, 0.5 + x / (2 * discRadius), 0.5 + position.getY(i) / (2 * discRadius));
+}
 
+const discArtwork = new THREE.MeshPhysicalMaterial({
+  metalness: 0.55,
+  roughness: 0.18,
+  clearcoat: 1,
+  clearcoatRoughness: 0.05,
+  map: canvasTexture(1024, 1024, (g, size) => {
+    const mid = size / 2;
+    const r = (cm) => (cm / discRadius) * mid;
+    // Silver with the rainbow sheen of the data side.
+    const sheen = g.createConicGradient(0, mid, mid);
+    ["#e9ecf2", "#f6d9ff", "#c9f0ff", "#e9ecf2", "#fff3c4", "#d6ffe9", "#e9ecf2", "#ffd6e6", "#d0dcff", "#e9ecf2"].forEach((colour, i, all) =>
+      sheen.addColorStop(i / (all.length - 1), colour)
+    );
+    g.fillStyle = sheen;
+    g.fillRect(0, 0, size, size);
+    const rings = g.createRadialGradient(mid, mid, r(1.6), mid, mid, mid);
+    rings.addColorStop(0, "rgba(255,255,255,0.5)");
+    rings.addColorStop(0.18, "rgba(160,166,180,0.35)");
+    rings.addColorStop(0.2, "rgba(255,255,255,0)");
+    rings.addColorStop(1, "rgba(120,126,140,0.25)");
+    g.fillStyle = rings;
+    g.fillRect(0, 0, size, size);
+    g.strokeStyle = "rgba(20,22,34,0.8)";
+    g.lineWidth = r(0.08);
+    for (const radius of [2.35, 5.85]) {
+      g.beginPath();
+      g.arc(mid, mid, r(radius), 0, Math.PI * 2);
+      g.stroke();
+    }
+    const word = "SPINDLE  ·  SPINDLE  ·  SPINDLE  ·  ";
+    g.fillStyle = "rgba(16,18,28,0.85)";
+    g.font = `600 ${r(0.42)}px "Instrument Sans", -apple-system, Arial, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const step = (Math.PI * 2) / word.length;
+    for (let i = 0; i < word.length; i++) {
+      const a = -Math.PI / 2 + i * step;
+      g.save();
+      g.translate(mid + Math.cos(a) * r(5.3), mid + Math.sin(a) * r(5.3));
+      g.rotate(a + Math.PI / 2);
+      g.fillText(word[i], 0, 0);
+      g.restore();
+    }
+    g.fillStyle = "#ff3355";
+    g.beginPath();
+    g.arc(mid, mid, r(2.2), 0, Math.PI * 2);
+    g.arc(mid, mid, r(1.75), 0, Math.PI * 2, true);
+    g.fill();
+  })
+});
+
+const disc = new THREE.Mesh(discGeometry, [discArtwork, silver]);
+const discZ = BASE_T + TRAY_T + 0.04;
+disc.position.set(0.45, 0, discZ);
+jewel.add(disc);
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.7, 0.42, 32), frosted);
+hub.rotation.x = Math.PI / 2;
+hub.position.set(0.45, 0, discZ + 0.1);
+jewel.add(hub);
+
+// The lid, hinged on the left edge.
 const lidPivot = new THREE.Group();
 lidPivot.position.set(-W / 2, 0, CASE_T);
 jewel.add(lidPivot);
-
 const lid = new THREE.Group();
 lid.position.set(W / 2, 0, 0);
 lidPivot.add(lid);
-
 const face = new THREE.Mesh(new RoundedBoxGeometry(W, H, LID_T, 2, 0.06), clear);
 face.position.z = -LID_T / 2;
 lid.add(face);
-
-// Lid walls on the three open sides, folding down over the tray.
 const wallDepth = CASE_T - BASE_T - 0.06;
-const wall = (w, h, x, y) => {
-  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, wallDepth, 2, 0.04), clear);
-  m.position.set(x, y, -wallDepth / 2 - 0.02);
-  lid.add(m);
-};
-wall(W - 1.0, 0.16, 0.5, H / 2 - 0.08);
-wall(W - 1.0, 0.16, 0.5, -H / 2 + 0.08);
-wall(0.16, H, W / 2 - 0.08, 0);
-
-// The booklet tabs on the lid's inner face.
-for (const y of [H / 2 - 1.6, -H / 2 + 1.6]) {
-  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.1), clear);
-  tab.position.set(W / 2 - 0.55, y, -LID_T - 0.05);
-  lid.add(tab);
+for (const [w, h, x, y] of [[W - 1, 0.16, 0.5, H / 2 - 0.08], [W - 1, 0.16, 0.5, -H / 2 + 0.08], [0.16, H, W / 2 - 0.08, 0]]) {
+  const wall = new THREE.Mesh(new RoundedBoxGeometry(w, h, wallDepth, 2, 0.04), clear);
+  wall.position.set(x, y, -wallDepth / 2 - 0.02);
+  lid.add(wall);
 }
-
-// MARK: Disc
-
-function labelTexture() {
-  const size = 1024;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  const mid = size / 2;
-  const r = (cm) => (cm / 6) * mid;   // the disc is 6 cm in radius
-
-  g.clearRect(0, 0, size, size);
-  // Printed band near the hub, and a hairline at the outer edge of the data area.
-  g.strokeStyle = 'rgba(20,22,34,0.85)';
-  g.lineWidth = r(0.08);
-  for (const radius of [2.35, 5.85]) { g.beginPath(); g.arc(mid, mid, r(radius), 0, Math.PI * 2); g.stroke(); }
-
-  // The name, set around the disc.
-  const word = 'SPINDLE  ·  SPINDLE  ·  SPINDLE  ·  ';
-  g.fillStyle = 'rgba(16,18,28,0.88)';
-  g.font = `600 ${r(0.42)}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  const step = (Math.PI * 2) / word.length;
-  for (let i = 0; i < word.length; i++) {
-    const a = -Math.PI / 2 + i * step;
-    g.save();
-    g.translate(mid + Math.cos(a) * r(5.3), mid + Math.sin(a) * r(5.3));
-    g.rotate(a + Math.PI / 2);
-    g.fillText(word[i], 0, 0);
-    g.restore();
-  }
-
-  // A red mark at the centre ring, the app's own accent.
-  g.fillStyle = '#ff3355';
-  g.beginPath();
-  g.arc(mid, mid, r(2.2), 0, Math.PI * 2);
-  g.arc(mid, mid, r(1.75), 0, Math.PI * 2, true);
-  g.fill();
-
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return t;
-}
-
-const disc = new THREE.Group();
-disc.position.copy(discCentre).add(new THREE.Vector3(0, 0, 0.32));
-jewel.add(disc);
-
-const ring = (outer, inner, depth) => {
-  const s = new THREE.Shape().absarc(0, 0, outer, 0, Math.PI * 2);
-  s.holes.push(new THREE.Path().absarc(0, 0, inner, 0, Math.PI * 2, true));
-  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 128 });
-};
-
-// Metal data area, then the clear plastic stacking ring inside it.
-const data = new THREE.Mesh(ring(6, 2.25, 0.12), [silver, discEdge]);
-disc.add(data);
-const inner = new THREE.Mesh(ring(2.25, 0.75, 0.12), [clear, clear]);
-disc.add(inner);
-
-const label = new THREE.Mesh(
-  new THREE.CircleGeometry(6, 128),
-  new THREE.MeshPhysicalMaterial({ map: labelTexture(), transparent: true, roughness: 0.5, metalness: 0, depthWrite: false }),
+// Glints along the edges make the clear plastic read on any background.
+const edges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, LID_T)),
+  new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
 );
-label.position.z = 0.125;
-disc.add(label);
-
-// Diffraction: two rainbow fans across the data area that stay put while the disc turns, as the real
-// ones do (they follow the light, not the grooves).
-function rainbowTexture() {
-  const size = 1024, mid = size / 2;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  const fan = g.createConicGradient(-Math.PI / 3, mid, mid);
-  const hues = ['#ff2a6d', '#ffb800', '#3dff8b', '#00c8ff', '#7a5cff', '#ff2a6d'];
-  const band = (from, to) => hues.forEach((h, i) => fan.addColorStop(from + (to - from) * (i / (hues.length - 1)), h));
-  fan.addColorStop(0, 'rgba(0,0,0,0)');
-  band(0.04, 0.16);
-  fan.addColorStop(0.2, 'rgba(0,0,0,0)');
-  fan.addColorStop(0.54, 'rgba(0,0,0,0)');
-  band(0.54, 0.66);
-  fan.addColorStop(0.7, 'rgba(0,0,0,0)');
-  fan.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = fan;
-  g.beginPath();
-  g.arc(mid, mid, (5.95 / 6) * mid, 0, Math.PI * 2);
-  g.arc(mid, mid, (2.3 / 6) * mid, 0, Math.PI * 2, true);
-  g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const rainbow = new THREE.Mesh(
-  new THREE.CircleGeometry(6, 128),
-  new THREE.MeshBasicMaterial({ map: rainbowTexture(), transparent: true, opacity: 0.32,
-                                blending: THREE.AdditiveBlending, depthWrite: false }),
+edges.position.z = -LID_T / 2;
+lid.add(edges);
+const baseEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, CASE_T)),
+  new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 })
 );
-rainbow.position.copy(discCentre).add(new THREE.Vector3(0, 0, 0.47));
+baseEdges.position.z = CASE_T / 2;
+jewel.add(baseEdges);
 
 // Centre the whole case on its own middle, tilted the way you'd hold one.
 jewel.position.set(0, 0, -CASE_T / 2);
 const holder = new THREE.Group();
 holder.add(jewel);
-jewel.add(rainbow);
 holder.rotation.set(-0.12, 0.42, 0.02);
 scene.add(holder);
 
